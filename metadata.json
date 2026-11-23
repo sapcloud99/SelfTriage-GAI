@@ -1,0 +1,6 @@
+{
+  "name": "SelfTriage",
+  "description": "Age, hormonal, and developmental stage-aware emotional check-in, adaptive self-reflection journaling, diversion book recommendations, and professional mental health support resources.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
