@@ -1,0 +1,328 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStageId(val) {
+      return val is string && val.size() <= 40 && val in [
+        'early-teen',
+        'late-teen-young-adult',
+        'young-mid-adult',
+        'midlife-transition',
+        'postpartum-perinatal',
+        'older-adult'
+      ];
+    }
+
+    function isValidGender(val) {
+      return val is string && val.size() <= 24 && val in ['woman', 'man', 'non-binary', 'unspecified'];
+    }
+
+    function isValidEthnic(val) {
+      return val is string && val.size() <= 32 && val in [
+        'asian',
+        'black',
+        'hispanic-latino',
+        'indigenous',
+        'mena',
+        'white',
+        'multiracial',
+        'unspecified'
+      ];
+    }
+
+    function isValidRegionCode(val) {
+      return val is string && val.size() <= 16 && val in ['US', 'CA', 'UK', 'AU', 'IN', 'EU', 'GLOBAL'];
+    }
+
+    function isValidHabits(h) {
+      return h is map
+        && h.keys().hasAll(['sleepPattern', 'caffeineTiming', 'movementLevel', 'screenLoad', 'socialConnection'])
+        && h.keys().hasOnly(['sleepPattern', 'caffeineTiming', 'movementLevel', 'screenLoad', 'socialConnection'])
+        && h.sleepPattern is string && h.sleepPattern.size() <= 24 && h.sleepPattern in ['broken-short', 'moderate', 'restorative']
+        && h.caffeineTiming is string && h.caffeineTiming.size() <= 24 && h.caffeineTiming in ['late-high', 'morning-moderate', 'low-none']
+        && h.movementLevel is string && h.movementLevel.size() <= 24 && h.movementLevel in ['sedentary', 'light-walk', 'regular']
+        && h.screenLoad is string && h.screenLoad.size() <= 24 && h.screenLoad in ['heavy-night', 'moderate', 'low-mindful']
+        && h.socialConnection is string && h.socialConnection.size() <= 24 && h.socialConnection in ['isolated', 'mixed', 'supported'];
+    }
+
+    function isValidTriedSources(list) {
+      return list is list
+        && list.size() <= 30
+        && (list.size() == 0 || (list[0] is string && list[0].size() <= 80));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'exactAge',
+          'stageId',
+          'gender',
+          'ethnicBackground',
+          'regionCode',
+          'habits',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'exactAge',
+          'stageId',
+          'gender',
+          'ethnicBackground',
+          'regionCode',
+          'localCity',
+          'habits',
+          'triedSources',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.exactAge is number && data.exactAge >= 12 && data.exactAge <= 95
+        && isValidStageId(data.stageId)
+        && isValidGender(data.gender)
+        && isValidEthnic(data.ethnicBackground)
+        && isValidRegionCode(data.regionCode)
+        && (!('localCity' in data) || (data.localCity is string && data.localCity.size() <= 80))
+        && isValidHabits(data.habits)
+        && (!('triedSources' in data) || isValidTriedSources(data.triedSources))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMoodLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'dateISO',
+          'timestamp',
+          'timeOfDay',
+          'moodScore',
+          'moodLabel',
+          'energyScore',
+          'triggerTag',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'dateISO',
+          'timestamp',
+          'timeOfDay',
+          'moodScore',
+          'moodLabel',
+          'energyScore',
+          'triggerTag',
+          'shortNote',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.dateISO is string && data.dateISO.size() == 10 && data.dateISO.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 40
+        && data.timeOfDay is string && data.timeOfDay.size() <= 16 && data.timeOfDay in ['morning', 'afternoon', 'night']
+        && data.moodScore is number && data.moodScore >= 1 && data.moodScore <= 5
+        && data.moodLabel is string && data.moodLabel.size() >= 1 && data.moodLabel.size() <= 40
+        && data.energyScore is number && data.energyScore >= 1 && data.energyScore <= 5
+        && data.triggerTag is string && data.triggerTag.size() >= 1 && data.triggerTag.size() <= 80
+        && (!('shortNote' in data) || (data.shortNote is string && data.shortNote.size() <= 400))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'moodScore',
+          'moodLabel',
+          'stageId',
+          'promptUsed',
+          'triggerText',
+          'thoughtPattern',
+          'reflectionBody',
+          'nextDiversion',
+          'createdAtISO',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'moodScore',
+          'moodLabel',
+          'stageId',
+          'promptUsed',
+          'triggerText',
+          'thoughtPattern',
+          'reflectionBody',
+          'nextDiversion',
+          'createdAtISO',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.moodScore is number && data.moodScore >= 1 && data.moodScore <= 5
+        && data.moodLabel is string && data.moodLabel.size() >= 1 && data.moodLabel.size() <= 40
+        && isValidStageId(data.stageId)
+        && data.promptUsed is string && data.promptUsed.size() <= 240
+        && data.triggerText is string && data.triggerText.size() <= 400
+        && data.thoughtPattern is string && data.thoughtPattern.size() <= 400
+        && data.reflectionBody is string && data.reflectionBody.size() <= 5000
+        && data.nextDiversion is string && data.nextDiversion.size() <= 400
+        && data.createdAtISO is string && data.createdAtISO.size() >= 10 && data.createdAtISO.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasValidParentProfile(userId) {
+      let parentPath = /databases/$(database)/documents/users/$(userId);
+      return exists(parentPath) && get(parentPath).data.ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules: /users/{userId}
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'exactAge',
+          'stageId',
+          'gender',
+          'ethnicBackground',
+          'regionCode',
+          'localCity',
+          'habits',
+          'triedSources',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/moodLogs/{moodLogId}
+      match /moodLogs/{moodLogId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(moodLogId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(moodLogId)
+          && isValidMoodLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasValidParentProfile(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(moodLogId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Subcollection: /users/{userId}/journalEntries/{entryId}
+      match /journalEntries/{entryId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentProfile(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().createdAtISO == existing().createdAtISO
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'moodScore',
+            'moodLabel',
+            'stageId',
+            'promptUsed',
+            'triggerText',
+            'thoughtPattern',
+            'reflectionBody',
+            'nextDiversion',
+            'updatedAt'
+          ])
+          && hasValidParentProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,9 +1,12 @@
-import { Menu } from 'lucide-react';
+import { Menu, Moon, Sun } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import type { AppView } from '../types/triage';
 
 interface TopBarProps {
   activeView: AppView;
+  themeMode: 'auto' | 'day' | 'night';
+  effectiveTheme: 'day' | 'night';
+  onToggleTheme: () => void;
   onOpenMobileMenu: () => void;
   onStartCheckIn: () => void;
   onOpenQuickMood: () => void;
@@ -19,14 +22,26 @@ const VIEW_TITLES: Record<AppView, string> = {
 
 export function TopBar({
   activeView,
+  themeMode,
+  effectiveTheme,
+  onToggleTheme,
   onOpenMobileMenu,
   onStartCheckIn,
   onOpenQuickMood,
 }: TopBarProps) {
   const showCheckInCta = activeView !== 'checkin';
 
+  const themeLabel =
+    themeMode === 'auto'
+      ? effectiveTheme === 'night'
+        ? 'Night · Auto'
+        : 'Daylight · Auto'
+      : effectiveTheme === 'night'
+      ? 'Night'
+      : 'Daylight';
+
   return (
-    <header className="sticky top-0 z-20 pt-safe border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-20 pt-safe pl-safe pr-safe border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-8">
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -52,7 +67,23 @@ export function TopBar({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+            title="Switch eye-comfort palette (Daylight Warm Paper, Night Charcoal, or Auto by time of day)"
+            aria-label={`Eye-comfort display mode: ${themeLabel}. Click to switch.`}
+          >
+            {effectiveTheme === 'night' ? (
+              <Moon className="h-3.5 w-3.5 text-teal-700 shrink-0" />
+            ) : (
+              <Sun className="h-3.5 w-3.5 text-teal-700 shrink-0" />
+            )}
+            <span className="hidden sm:inline">{themeLabel}</span>
+          </button>
+
           <PWAInstallButton />
+
           {showCheckInCta ? (
             <button
               type="button"

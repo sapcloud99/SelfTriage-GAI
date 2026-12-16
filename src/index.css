@@ -6,13 +6,77 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Eye-Comfort Theme Tokens: Warm Alabaster Paper (Day) & Warm Deep Charcoal (Night) */
+:root,
+[data-theme="day"] {
+  color-scheme: light;
+  --surface-canvas: #f4f1ea;
+  --surface-card: #fcfbf8;
+  --surface-subtle: #efece4;
+  --surface-muted: #e6e2d8;
+  --border-subtle: #eae6dc;
+  --border-default: #dfdbd0;
+  --ink-primary: #1e252b;
+  --ink-secondary: #38424b;
+  --ink-body: #4b555e;
+  --ink-muted: #5f6972;
+  --accent-primary: #136b63;
+  --accent-hover: #0e5650;
+  --chart-grid: #e3dfd5;
+  --chart-tick: #5f6972;
+  --chart-mood: #136b63;
+  --chart-energy: #7f8a94;
+  --chart-dot-fill: #fcfbf8;
+  --ring-track: #e3dfd5;
+  --ring-exhale: #4b555e;
+}
+
+[data-theme="night"] {
+  color-scheme: dark;
+  --surface-canvas: #14181c;
+  --surface-card: #1c2228;
+  --surface-subtle: #232b33;
+  --surface-muted: #2a333d;
+  --border-subtle: #26303a;
+  --border-default: #313d49;
+  --ink-primary: #eae6dd;
+  --ink-secondary: #d7d4cc;
+  --ink-body: #b6bec7;
+  --ink-muted: #939ea9;
+  --accent-primary: #1a8076;
+  --accent-hover: #21968b;
+  --chart-grid: #2b3540;
+  --chart-tick: #9aa5b1;
+  --chart-mood: #5ec2b7;
+  --chart-energy: #94a3b8;
+  --chart-dot-fill: #1c2228;
+  --ring-track: #2c3641;
+  --ring-exhale: #94a3b8;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f6f8f9;
+    color: var(--ink-primary);
+    background-color: var(--surface-canvas);
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     overscroll-behavior-y: none;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
   }
 
   h1, h2, h3, .font-display {
@@ -25,7 +89,7 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid #0f766e;
+    outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
 
@@ -39,6 +103,181 @@
   }
 }
 
+/* Warm Glare-Free Daylight Surfaces */
+[data-theme="day"] .bg-\[\#F6F8F9\],
+[data-theme="day"] .bg-\[\#F4F1EA\] {
+  background-color: #f4f1ea;
+}
+[data-theme="day"] .bg-white {
+  background-color: #fcfbf8;
+}
+[data-theme="day"] .bg-white\/95 {
+  background-color: rgba(252, 251, 248, 0.96);
+}
+[data-theme="day"] .bg-slate-50 {
+  background-color: #efece4;
+}
+[data-theme="day"] .bg-slate-50\/50,
+[data-theme="day"] .bg-slate-50\/70 {
+  background-color: rgba(239, 236, 228, 0.65);
+}
+[data-theme="day"] .bg-slate-100 {
+  background-color: #e6e2d8;
+}
+[data-theme="day"] .border-slate-200,
+[data-theme="day"] .border-slate-200\/70,
+[data-theme="day"] .border-slate-200\/80 {
+  border-color: #dfdbd0;
+}
+[data-theme="day"] .border-slate-100,
+[data-theme="day"] .divide-slate-100 > :not(:last-child) {
+  border-color: #eae6dc;
+}
+[data-theme="day"] .text-slate-900 {
+  color: #1e252b;
+}
+[data-theme="day"] .text-slate-800 {
+  color: #2f3840;
+}
+[data-theme="day"] .text-slate-700 {
+  color: #3e4852;
+}
+[data-theme="day"] .text-slate-600 {
+  color: #4f5963;
+}
+[data-theme="day"] .text-slate-500 {
+  color: #606a73;
+}
+
+/* Low-Glare Warm Night Comfort Surfaces (No Pure Black / No Halation) */
+[data-theme="night"] .bg-\[\#F6F8F9\],
+[data-theme="night"] .bg-\[\#F4F1EA\] {
+  background-color: #14181c;
+}
+[data-theme="night"] .bg-white {
+  background-color: #1c2228;
+}
+[data-theme="night"] .bg-white\/95 {
+  background-color: rgba(28, 34, 40, 0.96);
+}
+[data-theme="night"] .bg-slate-50 {
+  background-color: #222931;
+}
+[data-theme="night"] .bg-slate-50\/50,
+[data-theme="night"] .bg-slate-50\/70 {
+  background-color: rgba(35, 43, 51, 0.72);
+}
+[data-theme="night"] .bg-slate-100 {
+  background-color: #28313b;
+}
+[data-theme="night"] .hover\:bg-slate-50:hover,
+[data-theme="night"] .hover\:bg-slate-100:hover {
+  background-color: #26303a;
+}
+[data-theme="night"] .focus\:bg-white:focus {
+  background-color: #1c2228;
+}
+[data-theme="night"] .border-slate-200,
+[data-theme="night"] .border-slate-200\/70,
+[data-theme="night"] .border-slate-200\/80,
+[data-theme="night"] .border-slate-300 {
+  border-color: #313d49;
+}
+[data-theme="night"] .border-slate-100,
+[data-theme="night"] .divide-slate-100 > :not(:last-child) {
+  border-color: #26303a;
+}
+[data-theme="night"] .text-slate-900 {
+  color: #eae6dd;
+}
+[data-theme="night"] .text-slate-800 {
+  color: #dcd8cf;
+}
+[data-theme="night"] .text-slate-700 {
+  color: #c5ccd4;
+}
+[data-theme="night"] .text-slate-600 {
+  color: #a9b3be;
+}
+[data-theme="night"] .text-slate-500 {
+  color: #939ea9;
+}
+[data-theme="night"] .text-slate-400 {
+  color: #7c8894;
+}
+[data-theme="night"] .text-slate-300 {
+  color: #4b5663;
+}
+[data-theme="night"] .hover\:text-slate-900:hover,
+[data-theme="night"] .hover\:text-slate-800:hover {
+  color: #f3f0e8;
+}
+[data-theme="night"] .placeholder\:text-slate-400::placeholder {
+  color: #737f8c;
+}
+
+/* Night Teal Accents (Desaturated Seafoam for Soft Readability) */
+[data-theme="night"] .bg-teal-50,
+[data-theme="night"] .bg-teal-50\/70,
+[data-theme="night"] .bg-teal-50\/80 {
+  background-color: #163332;
+}
+[data-theme="night"] .bg-teal-100\/70,
+[data-theme="night"] .hover\:bg-teal-100\/70:hover {
+  background-color: #1d4240;
+}
+[data-theme="night"] .border-teal-200 {
+  border-color: #285b57;
+}
+[data-theme="night"] .border-teal-700 {
+  border-color: #46a89e;
+}
+[data-theme="night"] .text-teal-700 {
+  color: #5ec2b7;
+}
+[data-theme="night"] .text-teal-800 {
+  color: #78cfc5;
+}
+[data-theme="night"] .text-teal-900,
+[data-theme="night"] .text-teal-950 {
+  color: #c7eee9;
+}
+[data-theme="night"] .hover\:text-teal-800:hover {
+  color: #8ee0d6;
+}
+[data-theme="night"] .bg-teal-700 {
+  background-color: #1a8076;
+}
+[data-theme="night"] .hover\:bg-teal-800:hover {
+  background-color: #21968b;
+}
+
+/* Night Amber & Rose Alert Surfaces */
+[data-theme="night"] .bg-amber-50 {
+  background-color: #2a2216;
+}
+[data-theme="night"] .border-amber-200 {
+  border-color: #5a4626;
+}
+[data-theme="night"] .text-amber-800,
+[data-theme="night"] .text-amber-900,
+[data-theme="night"] .text-amber-950 {
+  color: #f2d49b;
+}
+[data-theme="night"] .bg-rose-50 {
+  background-color: #2e1b20;
+}
+[data-theme="night"] .border-rose-200,
+[data-theme="night"] .border-rose-300 {
+  border-color: #63323e;
+}
+[data-theme="night"] .text-rose-700,
+[data-theme="night"] .text-rose-800,
+[data-theme="night"] .text-rose-900,
+[data-theme="night"] .text-rose-950 {
+  color: #f4bac6;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -49,6 +288,14 @@
 
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {

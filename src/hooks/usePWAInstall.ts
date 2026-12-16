@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNativeAppShell } from '../utils/platform';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -13,7 +14,10 @@ export function usePWAInstall() {
 
   useEffect(() => {
     const isStandalone =
+      isNativeAppShell() ||
       window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone ===
         true;
     setIsInstalled(isStandalone);

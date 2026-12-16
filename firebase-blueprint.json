@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "UserWellnessProfile": {
+      "title": "UserWellnessProfile",
+      "description": "Private user developmental context, local region preference, and daily lifestyle habits synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the profile owner."
+        },
+        "exactAge": {
+          "type": "number",
+          "description": "User exact age between 12 and 95."
+        },
+        "stageId": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": [
+            "early-teen",
+            "late-teen-young-adult",
+            "young-mid-adult",
+            "midlife-transition",
+            "postpartum-perinatal",
+            "older-adult"
+          ]
+        },
+        "gender": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["woman", "man", "non-binary", "unspecified"]
+        },
+        "ethnicBackground": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "asian",
+            "black",
+            "hispanic-latino",
+            "indigenous",
+            "mena",
+            "white",
+            "multiracial",
+            "unspecified"
+          ]
+        },
+        "regionCode": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["US", "CA", "UK", "AU", "IN", "EU", "GLOBAL"]
+        },
+        "localCity": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional city or neighborhood name used to personalize local free resource lookup."
+        },
+        "habits": {
+          "type": "object",
+          "description": "Five daily lifestyle habit selections."
+        },
+        "triedSources": {
+          "type": "array",
+          "description": "Bounded list of calming diversion IDs tried by the user (max 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "exactAge",
+        "stageId",
+        "gender",
+        "ethnicBackground",
+        "regionCode",
+        "habits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MoodLogRecord": {
+      "title": "MoodLogRecord",
+      "description": "Single private mood and physical energy check-in owned by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateISO": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "timeOfDay": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["morning", "afternoon", "night"]
+        },
+        "moodScore": {
+          "type": "number"
+        },
+        "moodLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "energyScore": {
+          "type": "number"
+        },
+        "triggerTag": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "shortNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateISO",
+        "timestamp",
+        "timeOfDay",
+        "moodScore",
+        "moodLabel",
+        "energyScore",
+        "triggerTag",
+        "createdAt"
+      ]
+    },
+    "JournalEntryRecord": {
+      "title": "JournalEntryRecord",
+      "description": "Private reflection journal entry owned by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "moodScore": {
+          "type": "number"
+        },
+        "moodLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "stageId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "promptUsed": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "triggerText": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "thoughtPattern": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "reflectionBody": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "nextDiversion": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAtISO": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "moodScore",
+        "moodLabel",
+        "stageId",
+        "promptUsed",
+        "triggerText",
+        "thoughtPattern",
+        "reflectionBody",
+        "nextDiversion",
+        "createdAtISO",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWellnessProfile" },
+      "description": "Private wellness profile and lifestyle habits scoped strictly to the authenticated owner."
+    },
+    "/users/{userId}/moodLogs/{moodLogId}": {
+      "schema": { "$ref": "#/entities/MoodLogRecord" },
+      "description": "Chronological private mood and energy logs belonging to the user."
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntryRecord" },
+      "description": "Private reflection journal entries belonging to the user."
+    }
+  }
+}

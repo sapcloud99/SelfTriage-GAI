@@ -4,8 +4,12 @@ import {
   BookOpen,
   Check,
   Clock,
+  CloudUpload,
+  FileSpreadsheet,
+  FileText,
   Moon,
   NotebookPen,
+  ShieldCheck,
   Sun,
   Sunset,
   Trash2,
@@ -19,6 +23,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { AppStoreComplianceModal } from './AppStoreComplianceModal';
+import { BreathingTimerWidget } from './BreathingTimerWidget';
+import { DailyAffirmationWidget } from './DailyAffirmationWidget';
 import {
   ETHNIC_CONTEXT_GUIDES,
   GENDER_LENS_GUIDES,
@@ -27,6 +34,13 @@ import {
   TRIGGER_TAGS,
   type StressZoneAssessment,
 } from '../data/stageCatalog';
+import {
+  buildClinicalCsv,
+  buildFormattedClinicalSummary,
+  exportOrShareFile,
+  hasClinicalExportData,
+  type ExportOutcome,
+} from '../utils/clinicalExport';
 import type {
   AppView,
   CuratedBook,
@@ -61,7 +75,7 @@ interface OverviewDashboardProps {
   onToggleTriedSource: (id: string) => void;
   onNavigate: (view: AppView) => void;
   onClearAllData: () => void;
-  onRestoreSampleData: () => void;
+  onBackupToPersonalCloud: () => Promise<ExportOutcome>;
 }
 
 const TIME_TABS: Array<{ id: TimeOfDay; label: string; icon: typeof Sun }> = [
@@ -90,13 +104,21 @@ export function OverviewDashboard({
   onToggleTriedSource,
   onNavigate,
   onClearAllData,
-  onRestoreSampleData,
+  onBackupToPersonalCloud,
 }: OverviewDashboardProps) {
   const [selectedScore, setSelectedScore] = useState<MoodScore>(3);
   const [energyScore, setEnergyScore] = useState<number>(3);
   const [selectedTrigger, setSelectedTrigger] = useState<string>(TRIGGER_TAGS[0]);
   const [shortNote, setShortNote] = useState<string>('');
   const [justLogged, setJustLogged] = useState<boolean>(false);
+  const [showComplianceModal, setShowComplianceModal] = useState<boolean>(false);
+  const [confirmClearData, setConfirmClearData] = useState<boolean>(false);
+  const [footerNotice, setFooterNotice] = useState<string | null>(null);
+
+  const hasCachedData = useMemo(
+    () => hasClinicalExportData(moodLogs, journalEntries, latestTriage),
+    [moodLogs, journalEntries, latestTriage]
+  );
 
   const timeGuide = TIME_OF_DAY_GUIDES[timeOfDay];
 
@@ -329,10 +351,10 @@ export function OverviewDashboard({
               )}
             </div>
             <h1 className="mt-2 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-              Check in gently with your thoughts and timing
+              Build steadier days through awareness and natural recovery
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              {currentStage.summary}
+              {currentStage.summary} Small, natural daily shifts—sunlight, breath, movement, real rest, and honest check-ins—help your mind and body bounce back stronger.
             </p>
           </div>
 
@@ -411,6 +433,14 @@ export function OverviewDashboard({
           </div>
         </div>
       </section>
+
+      {/* Daily Personalized Affirmation */}
+      <DailyAffirmationWidget
+        currentStage={currentStage}
+        moodLogs={moodLogs}
+        timeOfDay={timeOfDay}
+        onOpenJournal={() => onNavigate('journal')}
+      />
 
       {/* Mood Logging & Trajectory Chart */}
       <section className="grid gap-6 lg:grid-cols-12 items-stretch">
@@ -592,19 +622,19 @@ export function OverviewDashboard({
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
-                        stroke="#e2e8f0"
+                        stroke="var(--chart-grid)"
                         vertical={false}
                       />
                       <XAxis
                         dataKey="shortLabel"
-                        tick={{ fontSize: 11, fill: '#64748b' }}
-                        axisLine={{ stroke: '#e2e8f0' }}
+                        tick={{ fontSize: 11, fill: 'var(--chart-tick)' }}
+                        axisLine={{ stroke: 'var(--chart-grid)' }}
                         tickLine={false}
                       />
                       <YAxis
                         domain={[1, 5]}
                         ticks={[1, 2, 3, 4, 5]}
-                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: 'var(--chart-tick)' }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -650,10 +680,10 @@ export function OverviewDashboard({
                         type="monotone"
                         dataKey="energyScore"
                         name="Energy"
-                        stroke="#94a3b8"
+                        stroke="var(--chart-energy)"
                         strokeWidth={1.75}
                         strokeDasharray="4 4"
-                        dot={{ r: 3, fill: '#ffffff', stroke: '#94a3b8', strokeWidth: 1.5 }}
+                        dot={{ r: 3, fill: 'var(--chart-dot-fill)', stroke: 'var(--chart-energy)', strokeWidth: 1.5 }}
                         activeDot={{ r: 5 }}
                         connectNulls
                       />
@@ -661,10 +691,10 @@ export function OverviewDashboard({
                         type="monotone"
                         dataKey="moodScore"
                         name="Mood"
-                        stroke="#0f766e"
+                        stroke="var(--chart-mood)"
                         strokeWidth={2.5}
-                        dot={{ r: 4.5, fill: '#ffffff', stroke: '#0f766e', strokeWidth: 2.25 }}
-                        activeDot={{ r: 6, fill: '#0f766e', stroke: '#ffffff', strokeWidth: 2 }}
+                        dot={{ r: 4.5, fill: 'var(--chart-dot-fill)', stroke: 'var(--chart-mood)', strokeWidth: 2.25 }}
+                        activeDot={{ r: 6, fill: 'var(--chart-mood)', stroke: 'var(--chart-dot-fill)', strokeWidth: 2 }}
                         connectNulls
                       />
                     </LineChart>
@@ -733,18 +763,21 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      {/* Lifestyle Habits, Stress Zone, Precautions & Improvements */}
+      {/* Interactive Guided 4-7-8 Breathing Widget */}
+      <BreathingTimerWidget timeOfDay={timeOfDay} />
+
+      {/* Lifestyle Habits, Stress Zone, Precautions & Natural Recovery */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-slate-100">
           <div>
             <div className="text-xs font-medium text-slate-500">
-              Lifestyle Habits &amp; Stress Zone Assessment
+              Natural Recovery &amp; Stress Zone Assessment
             </div>
             <h2 className="mt-1 font-display text-xl font-semibold text-slate-900">
-              Current Habits, Stress Zone &amp; Precautions
+              Daily Habits, Precautions &amp; Natural Paths to Recover Well
             </h2>
             <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-              {stressZone.explanation}
+              {stressZone.explanation} Every small upgrade to sleep, daylight, movement, or connection naturally strengthens your emotional resilience.
             </p>
           </div>
           <div className={`rounded-lg border px-4 py-2.5 shrink-0 ${stressBadgeColors}`}>
@@ -894,7 +927,7 @@ export function OverviewDashboard({
           </div>
           <div>
             <h3 className="text-sm font-semibold text-slate-900">
-              Small Improvements Needed Next
+              Natural Improvements to Build Momentum
             </h3>
             <ul className="mt-2.5 space-y-2 text-sm text-slate-700">
               {stressZone.improvements.map((item) => (
@@ -905,9 +938,42 @@ export function OverviewDashboard({
             </ul>
           </div>
         </div>
+
+        {/* Natural Recovery Foundations */}
+        <div className="pt-5 border-t border-slate-100">
+          <div className="text-xs font-medium text-slate-500 mb-3">
+            Everyday Natural Recovery Foundations
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs text-slate-600">
+            <div>
+              <div className="font-semibold text-slate-900">Sunlight &amp; Fresh Air</div>
+              <p className="mt-1 leading-relaxed">
+                10 minutes of outdoor daylight anchors circadian hormones and lifts natural alertness.
+              </p>
+            </div>
+            <div>
+              <div className="font-semibold text-slate-900">Rhythmic Movement</div>
+              <p className="mt-1 leading-relaxed">
+                A brisk walk, gentle stretching, or dancing clears excess stress chemistry naturally.
+              </p>
+            </div>
+            <div>
+              <div className="font-semibold text-slate-900">Nourishment &amp; Hydration</div>
+              <p className="mt-1 leading-relaxed">
+                Steady water, whole foods, and earlier caffeine cutoffs smooth out sudden mood drops.
+              </p>
+            </div>
+            <div>
+              <div className="font-semibold text-slate-900">Warm Human Connection</div>
+              <p className="mt-1 leading-relaxed">
+                Even a brief, honest voice note or shared meal signals safety to your nervous system.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Time-of-Day Calming & Thought-Distraction Sources */}
+      {/* Time-of-Day Natural Calming & Thought-Distraction Sources */}
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-slate-100">
           <div>
@@ -918,7 +984,7 @@ export function OverviewDashboard({
               <span className="tabular-nums">{timeGuide.windowLabel}</span>
             </div>
             <h2 className="mt-1 font-display text-xl font-semibold text-slate-900">
-              Alternative Ways to Calm Down &amp; Shift Thoughts ({timeGuide.label})
+              Natural Ways to Calm Down &amp; Refresh Your Mind ({timeGuide.label})
             </h2>
             <p className="mt-1 text-sm text-slate-600 max-w-3xl">
               {timeGuide.rhythmInsight} {timeGuide.calmingFocus}
@@ -1064,28 +1130,180 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      {/* Quiet Privacy & Data Footer */}
-      <footer className="flex flex-wrap items-center justify-between gap-4 pt-2 pb-4 border-t border-slate-200 text-xs text-slate-500">
-        <p>
-          SelfTriage is a reflective wellness companion, not a medical diagnosis tool. Your logs remain private on this device.
-        </p>
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={onRestoreSampleData}
-            className="hover:text-slate-900 underline underline-offset-2 whitespace-nowrap"
-          >
-            Restore Sample Entries
-          </button>
-          <button
-            type="button"
-            onClick={onClearAllData}
-            className="hover:text-rose-700 underline underline-offset-2 whitespace-nowrap"
-          >
-            Clear My Local Data
-          </button>
+      {/* Quiet Privacy & Clinical Export Footer */}
+      <footer className="space-y-3 pt-4 pb-4 border-t border-slate-200 text-xs text-slate-500">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="leading-relaxed">
+            SelfTriage is a reflective wellness companion, not a medical diagnosis tool. Your records stay strictly on this device unless you choose to export or push a backup to your own Apple iCloud Drive or Google Drive.
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              disabled={!hasCachedData}
+              onClick={async () => {
+                if (!hasCachedData) return;
+                const today = new Date().toISOString().slice(0, 10);
+                const summary = buildFormattedClinicalSummary({
+                  exactAge,
+                  currentStage,
+                  genderLabel: genderGuide.label,
+                  ethnicLabel: ethnicGuide.label,
+                  stressZone,
+                  moodLogs,
+                  journalEntries,
+                  latestTriage,
+                  range: 'all',
+                });
+                if (!summary) return;
+                const outcome = await exportOrShareFile({
+                  content: summary,
+                  filename: `selftriage-clinical-summary-${today}.txt`,
+                  mimeType: 'text/plain;charset=utf-8',
+                  title: 'SelfTriage Clinical Summary',
+                });
+                if (outcome !== 'cancelled') {
+                  setFooterNotice(
+                    outcome === 'shared'
+                      ? 'Opened share sheet for summary (.txt)'
+                      : outcome === 'copied'
+                      ? 'Copied clinical summary to clipboard'
+                      : 'Downloaded clinical summary (.txt)'
+                  );
+                  window.setTimeout(() => setFooterNotice(null), 2600);
+                }
+              }}
+              title={
+                hasCachedData
+                  ? 'Export cached mood and journal summary'
+                  : 'Log a mood or journal entry first to generate a clinical summary'
+              }
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <FileText className="h-3.5 w-3.5 text-teal-700" />
+              <span>Export Summary</span>
+            </button>
+            <button
+              type="button"
+              disabled={!hasCachedData}
+              onClick={async () => {
+                if (!hasCachedData) return;
+                const today = new Date().toISOString().slice(0, 10);
+                const csv = buildClinicalCsv({
+                  exactAge,
+                  currentStage,
+                  genderLabel: genderGuide.label,
+                  ethnicLabel: ethnicGuide.label,
+                  stressZone,
+                  moodLogs,
+                  journalEntries,
+                  latestTriage,
+                  range: 'all',
+                });
+                const outcome = await exportOrShareFile({
+                  content: csv,
+                  filename: `selftriage-mood-journal-export-${today}.csv`,
+                  mimeType: 'text/csv;charset=utf-8',
+                  title: 'SelfTriage Mood & Journal CSV',
+                });
+                if (outcome !== 'cancelled') {
+                  setFooterNotice(
+                    outcome === 'shared'
+                      ? 'Opened share sheet for CSV (.csv)'
+                      : outcome === 'copied'
+                      ? 'Copied CSV data to clipboard'
+                      : 'Downloaded spreadsheet CSV (.csv)'
+                  );
+                  window.setTimeout(() => setFooterNotice(null), 2600);
+                }
+              }}
+              title={
+                hasCachedData
+                  ? 'Export cached mood and journal records as CSV'
+                  : 'Log a mood or journal entry first to export CSV'
+              }
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-teal-700" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              disabled={!hasCachedData}
+              onClick={async () => {
+                if (!hasCachedData) return;
+                const outcome = await onBackupToPersonalCloud();
+                if (outcome !== 'cancelled') {
+                  setFooterNotice(
+                    outcome === 'shared'
+                      ? 'Share sheet opened — save backup to iCloud Drive or Google Drive.'
+                      : 'Backup file (.json) saved for iCloud Drive or Google Drive.'
+                  );
+                  window.setTimeout(() => setFooterNotice(null), 3200);
+                }
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <CloudUpload className="h-3.5 w-3.5 text-teal-700" />
+              <span>iCloud / Drive Backup</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowComplianceModal(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
+              <span>Privacy &amp; Safety</span>
+            </button>
+            {hasCachedData && (
+              <>
+                <span className="text-slate-300 hidden sm:inline" aria-hidden="true">·</span>
+                {!confirmClearData ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearData(true)}
+                    className="hover:text-rose-700 underline underline-offset-2 whitespace-nowrap py-1"
+                  >
+                    Clear Local Data
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClearAllData();
+                        setConfirmClearData(false);
+                        setFooterNotice('Cleared all on-device mood and journal data.');
+                        window.setTimeout(() => setFooterNotice(null), 2600);
+                      }}
+                      className="font-semibold text-rose-700 underline underline-offset-2 whitespace-nowrap py-1"
+                    >
+                      Confirm Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearData(false)}
+                      className="text-slate-600 hover:text-slate-900 whitespace-nowrap py-1"
+                    >
+                      Cancel
+                    </button>
+                  </span>
+                )}
+              </>
+            )}
+          </div>
         </div>
+        {footerNotice && (
+          <p role="status" className="text-xs font-medium text-teal-800">
+            {footerNotice}
+          </p>
+        )}
       </footer>
+
+      <AppStoreComplianceModal
+        open={showComplianceModal}
+        onClose={() => setShowComplianceModal(false)}
+        onClearAllData={onClearAllData}
+      />
     </div>
   );
 }

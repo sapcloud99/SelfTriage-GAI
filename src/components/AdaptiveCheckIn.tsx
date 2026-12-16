@@ -18,6 +18,7 @@ import {
   STAGE_PROFILES,
   type StressZoneAssessment,
 } from '../data/stageCatalog';
+import { apiUrl } from '../utils/platform';
 import type {
   AdaptiveQuestionSetResponse,
   AgeBracketId,
@@ -112,7 +113,7 @@ export function AdaptiveCheckIn({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const response = await fetch('/api/triage/questions', {
+      const response = await fetch(apiUrl('/api/triage/questions'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -160,7 +161,7 @@ export function AdaptiveCheckIn({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const response = await fetch('/api/triage/synthesize', {
+      const response = await fetch(apiUrl('/api/triage/synthesize'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -306,14 +307,14 @@ export function AdaptiveCheckIn({
                 Adaptive Self-Triage · Simple 3-Step Reflection
               </div>
               <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight">
-                Let’s check in on what is weighing on you
+                Check in and build your natural path to feeling better
               </h1>
             </div>
           </div>
 
           <div className="p-6 space-y-6">
             <p className="text-sm leading-relaxed text-slate-600">
-              Our thoughts and feelings shift with our age, hormones, life responsibilities, and even the hour of the day. Confirm your context below so each question stays simple, gentle, and relevant to you.
+              Understanding your age, hormones, lifestyle, and time of day helps you turn heavy moments into practical progress. Confirm your context below for simple questions and natural, restorative ways to recover your calm and energy.
             </p>
 
             {/* Accurate Age Selection & Stage Mapping */}
@@ -818,7 +819,7 @@ export function AdaptiveCheckIn({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-slate-900">
-                      Improvements Needed Next
+                      Natural Habits to Recover &amp; Grow Stronger
                     </div>
                     <ul className="mt-1.5 space-y-1 text-sm text-slate-700">
                       {(latestTriage.neededImprovements ?? []).map((imp) => (
@@ -874,10 +875,10 @@ export function AdaptiveCheckIn({
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-6">
               <h2 className="font-display text-lg font-semibold text-slate-900">
-                Immediate Thought Diversions
+                Natural Recovery &amp; Thought Diversions
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Short resets matched to your current energy and timing
+                Restorative resets matched to your energy and time of day
               </p>
               <div className="mt-4 divide-y divide-slate-100">
                 {latestTriage.diversions.map((div, idx) => (
@@ -903,10 +904,10 @@ export function AdaptiveCheckIn({
 
             <div className="rounded-xl border border-slate-200 bg-white p-6">
               <h2 className="font-display text-lg font-semibold text-slate-900">
-                Alternative Sources to Calm Down &amp; Improvise
+                Natural Ways to Calm Down &amp; Recharge
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Non-reading ways to distract thoughts and settle right now
+                Screen-free, body-first ways to refresh your mind right now
               </p>
               <div className="mt-4 divide-y divide-slate-100">
                 {latestTriage.alternativeSources.map((alt, idx) => (

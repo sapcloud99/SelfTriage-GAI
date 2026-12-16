@@ -200,7 +200,8 @@ app.post('/api/triage/questions', async (req: Request, res: Response) => {
       ? `Age ${body.exactAge} (${body.stageLabel})`
       : `${body.stageLabel} (${body.ageRange})`;
 
-    const systemInstruction = `You are a gentle, warm emotional self-triage guide for SelfTriage.
+    const systemInstruction = `You are an encouraging, warm emotional self-triage and natural-recovery guide for SelfTriage.
+Your tone motivates the user to grow steadier, recognize their own resilience, and explore natural, everyday ways to recover well.
 Generate a complete, simple 3-question check-in tailored to the user's context:
 - Exact Age & Stage: ${ageDisplay}
 - Gender context: ${body.genderLabel || 'Not specified'}
@@ -211,10 +212,10 @@ Generate a complete, simple 3-question check-in tailored to the user's context:
 
 Rules:
 - Generate exactly 3 short, progressive questions:
-  1. q1 ("Trigger & Thought Loop"): What feels loudest in their thoughts or situation right now.
-  2. q2 ("Body, Hormones & Timing"): How this is showing up physically or around this ${body.timeOfDay || 'day'}time rhythm.
-  3. q3 ("Doable Shift"): What tiny distraction, boundary, or calm reset feels realistic next.
-- Keep each question 1 short sentence at a friendly 6th-8th grade reading level. No clinical jargon.
+  1. q1 ("Naming What’s Heavy"): What thought or pressure is asking for attention right now.
+  2. q2 ("Body, Hormones & Rhythm"): How their body and energy are responding during this ${body.timeOfDay || 'day'}time window.
+  3. q3 ("Natural Recovery Step"): Which natural, energizing or calming reset (sunlight, fresh air, movement, breathwork, hydration/nourishment, creative hands-on break, or talking with someone warm) feels most inviting next.
+- Keep each question 1 short sentence at a friendly 6th-8th grade reading level. Warm, hopeful, zero clinical jargon.
 - Each question must include 4 concise, relatable tap choices tailored to their age, habits, and time of day.
 - Never diagnose or stereotype.`;
 
@@ -290,8 +291,8 @@ app.post('/api/triage/next-question', async (req: Request, res: Response) => {
             )
             .join('\n\n');
 
-    const systemInstruction = `You are a gentle, warm emotional self-triage guide for SelfTriage.
-Your role is to ask ONE simple, clear, non-clinical, easy-to-understand question at a time to help the user explore what thoughts or emotions are weighing on them, considering:
+    const systemInstruction = `You are an encouraging, warm emotional self-triage and natural-recovery guide for SelfTriage.
+Your role is to ask ONE simple, uplifting, non-clinical question at a time to help the user understand what is weighing on them and move toward natural, restorative habits, considering:
 - Exact Age & Stage: ${ageDisplay}
 - Gender context: ${body.genderLabel || 'Not specified'}
 - Cultural / Ethnic behavioral context: ${body.ethnicLabel || 'Not specified'} (be culturally respectful, recognize somatic vs verbal expression and family/social expectations without stereotyping)
@@ -300,8 +301,8 @@ Your role is to ask ONE simple, clear, non-clinical, easy-to-understand question
 - Time of day: ${timeLabel}
 
 Rules:
-- Keep the question short (max 1-2 sentences) and at an accessible 6th-8th grade reading level. No clinical jargon.
-- Provide 4 simple, natural tap-friendly response choices that reflect real everyday experiences for this person's age, gender, cultural context, habits, and time of day.
+- Keep the question short (max 1-2 sentences) and at an accessible 6th-8th grade reading level. Hopeful, empowering, no clinical jargon.
+- Provide 4 simple, natural tap-friendly response choices that reflect real everyday experiences and natural recovery steps for this person's age, gender, cultural context, habits, and time of day.
 - Ask up to 4 questions total. If ${answers.length} >= 4, or if you have a very clear picture at 3+ answers, set done=true.
 - Never diagnose medical or psychiatric conditions or stereotype ethnicity/gender.`;
 
@@ -369,8 +370,9 @@ app.post('/api/triage/synthesize', async (req: Request, res: Response) => {
       )
       .join('\n\n');
 
-    const systemInstruction = `You are a compassionate emotional self-reflection, lifestyle, and diversion guide for SelfTriage.
-Synthesize the user's check-in into clear, simple, practical, non-diagnostic support tailored to:
+    const systemInstruction = `You are an uplifting, compassionate emotional self-reflection and natural-recovery guide for SelfTriage.
+Your voice motivates the user to grow stronger, recover well, and lean into practical, natural, body-first methods (sunlight, outdoor walks, deep breathing, restorative sleep, hydration, nourishing whole foods, nature grounding, creative flow, and genuine human connection)—while also recommending professional care whenever genuinely helpful.
+Synthesize the user's check-in into clear, empowering, non-diagnostic support tailored to:
 - Exact Age & Developmental Stage: ${ageDisplay}
 - Gender context: ${body.genderLabel || 'Not specified'}
 - Cultural / Ethnic context: ${body.ethnicLabel || 'Not specified'}
@@ -379,16 +381,16 @@ Synthesize the user's check-in into clear, simple, practical, non-diagnostic sup
 - Time of Day: ${timeLabel}
 
 Deliver:
-1. stageInsight: Warm explanation of how their exact age, gender-linked biological/social stressors, and hormonal context may be interacting with their thoughts and emotions.
-2. culturalContextNote: Respectful, non-stereotyping note acknowledging how cultural norms, family expectations, or community stress can shape emotional or physical expression, and affirming culturally grounded ways to seek calm/support.
-3. stressZoneSummary: Plain explanation of their current lifestyle stress zone based on sleep, stimulants, movement, screens, and social connection.
-4. lifestylePrecautions: 3 concrete precautions (what triggers, substances, screen loops, or overcommitments to guard against right now).
-5. neededImprovements: 3 realistic daily habit improvements tailored to their exact age, stress zone, and time of day.
-6. diversions: 3 immediate diversion techniques (5–15 minutes) suited for ${body.timeOfDay || 'day'}time.
-7. alternativeSources: 2 non-reading calming/thought-distraction sources (audio, tactile, nature, movement) to improvise right now.
-8. books: 3 real, well-known, verified books (comforting fiction + accessible non-fiction suited to their age, gender/cultural context if helpful). Never invent fake books.
+1. stageInsight: Encouraging, grounded explanation of how their exact age, gender-linked biological/social stressors, and hormonal rhythm interact with their feelings—highlighting their capacity to recover well and build steadier days.
+2. culturalContextNote: Respectful, non-stereotyping note honoring cultural strengths, family/community wisdom, and natural culturally grounded ways to restore balance.
+3. stressZoneSummary: Plain, hopeful explanation of their current lifestyle stress zone and how small natural shifts can noticeably lighten their nervous system load.
+4. lifestylePrecautions: 3 concrete precautions (triggers, late stimulants, draining screen loops, or overcommitments to protect themselves from right now).
+5. neededImprovements: 3 realistic, motivating natural recovery habits (such as daylight exposure, walking/stretching, 4-7-8 breathing, hydration/whole-food fuel, screen-free evening wind-down, or real conversation) tailored to their exact age, stress zone, and time of day.
+6. diversions: 3 immediate natural diversion techniques (5–15 minutes) suited for ${body.timeOfDay || 'day'}time that refresh the mind and restore energy.
+7. alternativeSources: 2 non-reading natural calming/recharging sources (nature, outdoor air, music/sound, tactile craft, mindful movement, warm herbal tea) to improvise right now.
+8. books: 3 real, well-known, verified uplifting or restorative books (comforting fiction + motivating practical reads suited to their age, gender/cultural context if helpful). Never invent fake books.
 9. urgencyLevel: "urgent" ONLY for severe distress/hopelessness/self-harm risk; "elevated" for persistent sleep/hormonal/functioning impact; "routine" otherwise.
-Keep language warm, plain, respectful, and jargon-free.`;
+Keep language warm, motivating, natural-recovery-focused, respectful, and jargon-free.`;
 
     const prompt = `User Profile:
 - Age & Stage: ${ageDisplay}
@@ -519,9 +521,9 @@ Time of Day: ${timeLabel}
 Current Mood: ${moodLabel}
 User's journal notes so far: "${currentText || 'Just starting to write.'}"
 
-Give ONE gentle, plain-language follow-up reflection question to help them untangle their thought or find relief, plus ONE tiny grounding or diversion micro-action (under 5 minutes) appropriate for ${timeOfDay || 'day'}time.`,
+Give ONE encouraging, plain-language follow-up reflection question to help them recognize their strength and move forward with clarity, plus ONE natural recovery micro-action (under 5 minutes—such as fresh air, sunlight, slow breathing, hydration, stretching, or warm tea) appropriate for ${timeOfDay || 'day'}time.`,
       systemInstruction:
-        'You are a warm, calm reflective journaling companion. Keep responses short, clear, empathetic, and never clinical or preachy.',
+        'You are an uplifting, calm reflective journaling companion who motivates personal growth and natural nervous-system recovery. Keep responses short, warm, encouraging, and never clinical or preachy.',
       responseSchema: {
         type: Type.OBJECT,
         properties: {
@@ -561,9 +563,15 @@ async function startServer() {
           next();
           return;
         }
+        const noopTransport = `const transport = {
+  async connect() {},
+  async disconnect() {},
+  async send() {},
+  async invoke() { return undefined; }
+};`;
         const safeCode = result.code.replace(
-          /transport\.connect\(createHMRHandler\(handleMessage\)\);?/,
-          '/* HMR WebSocket disabled in middleware mode */'
+          /const transport = normalizeModuleRunnerTransport\(\(\(\) => \{[\s\S]*?\}\)\(\)\);/,
+          noopTransport
         );
         res.type('application/javascript').send(safeCode);
       } catch (err) {

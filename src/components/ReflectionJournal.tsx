@@ -9,6 +9,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MOOD_LEVELS, STAGE_JOURNAL_PROMPTS } from '../data/stageCatalog';
+import { exportOrShareFile } from '../utils/clinicalExport';
+import { apiUrl } from '../utils/platform';
 import type {
   JournalEntry,
   MoodScore,
@@ -141,7 +143,7 @@ export function ReflectionJournal({
       const combinedText = [triggerText, thoughtPattern, reflectionBody]
         .filter(Boolean)
         .join(' | ');
-      const response = await fetch('/api/journal/prompt', {
+      const response = await fetch(apiUrl('/api/journal/prompt'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -166,22 +168,19 @@ export function ReflectionJournal({
     }
   };
 
-  const handleExportTxt = () => {
+  const handleExportTxt = async () => {
     const content = entries
       .map(
         (e) =>
           `Date: ${e.createdAt.slice(0, 10)}\nTitle: ${e.title}\nMood: ${e.moodLabel} (${e.moodScore}/5)\nPrompt: ${e.promptUsed}\nTrigger: ${e.triggerText}\nThought Pattern: ${e.thoughtPattern}\nReflection: ${e.reflectionBody}\nNext Diversion: ${e.nextDiversion}\n----------------------------------------`
       )
       .join('\n\n');
-    const blob = new Blob([content || 'No journal entries yet.'], {
-      type: 'text/plain;charset=utf-8',
+    await exportOrShareFile({
+      content: content || 'No journal entries yet.',
+      filename: `selftriage-journal-${new Date().toISOString().slice(0, 10)}.txt`,
+      mimeType: 'text/plain;charset=utf-8',
+      title: 'SelfTriage Reflection Journal',
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `selftriage-journal-${new Date().toISOString().slice(0, 10)}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
   };
 
   return (

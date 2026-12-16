@@ -25,8 +25,8 @@ export default defineConfig(() => {
           short_name: 'SelfTriage',
           description:
             'Stage-aware emotional reflection, mood tracking, calming diversions, book recommendations, and mental health support.',
-          theme_color: '#0f766e',
-          background_color: '#F6F8F9',
+          theme_color: '#136B63',
+          background_color: '#F4F1EA',
           display: 'standalone',
           start_url: '/',
           scope: '/',

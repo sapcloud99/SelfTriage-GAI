@@ -221,11 +221,34 @@ export interface TimeOfDayGuide {
   }[];
 }
 
+export type RegionId = 'us' | 'ca' | 'uk' | 'au' | 'in' | 'global';
+
+export type LocalMoodResourceCategory =
+  | 'Outdoor & Nature'
+  | 'Public Library & Media'
+  | 'Free Peer Community'
+  | 'Free Guided Wellness';
+
+export interface LocalMoodResource {
+  id: string;
+  name: string;
+  category: LocalMoodResourceCategory;
+  regions: Array<RegionId | 'all'>;
+  costLabel: string;
+  moodBenefit: string;
+  howToUseLocally: string;
+  website: string;
+  stages: Array<AgeBracketId | 'all'>;
+}
+
 export interface SupportResource {
   id: string;
   name: string;
   region: string;
+  regionCodes: Array<RegionId | 'all'>;
   contact: string;
+  phoneHref?: string;
+  smsHref?: string;
   website: string;
   availability: string;
   focus: string;

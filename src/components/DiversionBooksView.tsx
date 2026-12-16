@@ -152,10 +152,10 @@ export function DiversionBooksView({
                 <span>{currentStage.preferredReadingTone}</span>
               </div>
               <h1 className="mt-2 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-                Diversion Activities &amp; Comforting Reads
+                Natural Recovery, Diversions &amp; Uplifting Reads
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                When thoughts loop, trying to force yourself to “stop thinking” rarely works. Healthy diversion shifts your senses, hands, or attention onto a gentle alternative suited to the time of day.
+                Real recovery happens when you give your mind and body something restorative to move toward. Use natural sensory resets, movement, and inspiring books matched to your time of day to clear loops and rebuild energy.
               </p>
             </div>
 

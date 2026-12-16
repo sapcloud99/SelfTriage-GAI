@@ -13,11 +13,15 @@ import {
   DEFAULT_LIFESTYLE_HABITS,
   detectCurrentTimeOfDay,
   evaluateStressZone,
-  INITIAL_JOURNAL_ENTRIES,
-  INITIAL_MOOD_LOGS,
   mapAgeToStageId,
   STAGE_PROFILES,
 } from './data/stageCatalog';
+import {
+  detectLocalRegion,
+  exportPersonalCloudBackup,
+  mergeById,
+  type SelfTriagePersonalBackup,
+} from './utils/personalCloudBackup';
 import type {
   AgeBracketId,
   AppView,
@@ -27,6 +31,7 @@ import type {
   JournalEntry,
   LifestyleHabits,
   MoodLog,
+  RegionId,
   TimeOfDay,
   TriageResult,
 } from './types/triage';
@@ -37,12 +42,17 @@ const STORAGE_KEYS = {
   gender: 'selftriage_gender_v1',
   ethnic: 'selftriage_ethnic_v1',
   habits: 'selftriage_habits_v1',
+  region: 'selftriage_region_v1',
+  localArea: 'selftriage_local_area_v1',
   moods: 'selftriage_moods_v1',
   journals: 'selftriage_journals_v1',
   books: 'selftriage_saved_books_v1',
   triage: 'selftriage_latest_triage_v1',
   tried: 'selftriage_tried_sources_v1',
+  theme: 'selftriage_display_theme_v1',
 };
+
+export type DisplayThemeMode = 'auto' | 'day' | 'night';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -76,12 +86,34 @@ export default function App() {
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(() =>
     detectCurrentTimeOfDay()
   );
+  const [themeMode, setThemeMode] = useState<DisplayThemeMode>(() =>
+    readStorage<DisplayThemeMode>(STORAGE_KEYS.theme, 'auto')
+  );
 
+  const effectiveTheme: 'day' | 'night' =
+    themeMode === 'auto'
+      ? timeOfDay === 'night'
+        ? 'night'
+        : 'day'
+      : themeMode;
+
+  const [regionCode, setRegionCode] = useState<RegionId>(() =>
+    readStorage<RegionId>(STORAGE_KEYS.region, detectLocalRegion())
+  );
+  const [localArea, setLocalArea] = useState<string>(() =>
+    readStorage<string>(STORAGE_KEYS.localArea, '')
+  );
+
+  // Strictly local-first: start empty unless real user entries were cached on this device
   const [moodLogs, setMoodLogs] = useState<MoodLog[]>(() =>
-    readStorage<MoodLog[]>(STORAGE_KEYS.moods, INITIAL_MOOD_LOGS)
+    readStorage<MoodLog[]>(STORAGE_KEYS.moods, []).filter(
+      (m) => !m.id.startsWith('mood-seed-')
+    )
   );
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>(() =>
-    readStorage<JournalEntry[]>(STORAGE_KEYS.journals, INITIAL_JOURNAL_ENTRIES)
+    readStorage<JournalEntry[]>(STORAGE_KEYS.journals, []).filter(
+      (j) => !j.id.startsWith('jr-seed-')
+    )
   );
   const [savedBooks, setSavedBooks] = useState<CuratedBook[]>(() =>
     readStorage<CuratedBook[]>(STORAGE_KEYS.books, [])
@@ -117,33 +149,89 @@ export default function App() {
   }, [habits]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.moods, JSON.stringify(moodLogs));
+    window.localStorage.setItem(STORAGE_KEYS.region, JSON.stringify(regionCode));
+  }, [regionCode]);
+
+  useEffect(() => {
+    window.localStorage.setItem(
+      STORAGE_KEYS.localArea,
+      JSON.stringify(localArea)
+    );
+  }, [localArea]);
+
+  useEffect(() => {
+    if (moodLogs.length === 0) {
+      window.localStorage.removeItem(STORAGE_KEYS.moods);
+    } else {
+      window.localStorage.setItem(STORAGE_KEYS.moods, JSON.stringify(moodLogs));
+    }
   }, [moodLogs]);
 
   useEffect(() => {
-    window.localStorage.setItem(
-      STORAGE_KEYS.journals,
-      JSON.stringify(journalEntries)
-    );
+    if (journalEntries.length === 0) {
+      window.localStorage.removeItem(STORAGE_KEYS.journals);
+    } else {
+      window.localStorage.setItem(
+        STORAGE_KEYS.journals,
+        JSON.stringify(journalEntries)
+      );
+    }
   }, [journalEntries]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.books, JSON.stringify(savedBooks));
+    if (savedBooks.length === 0) {
+      window.localStorage.removeItem(STORAGE_KEYS.books);
+    } else {
+      window.localStorage.setItem(STORAGE_KEYS.books, JSON.stringify(savedBooks));
+    }
   }, [savedBooks]);
 
   useEffect(() => {
-    window.localStorage.setItem(
-      STORAGE_KEYS.triage,
-      JSON.stringify(latestTriage)
-    );
+    if (!latestTriage) {
+      window.localStorage.removeItem(STORAGE_KEYS.triage);
+    } else {
+      window.localStorage.setItem(
+        STORAGE_KEYS.triage,
+        JSON.stringify(latestTriage)
+      );
+    }
   }, [latestTriage]);
 
   useEffect(() => {
-    window.localStorage.setItem(
-      STORAGE_KEYS.tried,
-      JSON.stringify(triedSources)
-    );
+    if (triedSources.length === 0) {
+      window.localStorage.removeItem(STORAGE_KEYS.tried);
+    } else {
+      window.localStorage.setItem(
+        STORAGE_KEYS.tried,
+        JSON.stringify(triedSources)
+      );
+    }
   }, [triedSources]);
+
+  useEffect(() => {
+    window.localStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(themeMode));
+  }, [themeMode]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = effectiveTheme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        effectiveTheme === 'night' ? '#14181c' : '#136B63'
+      );
+    }
+  }, [effectiveTheme]);
+
+  const handleToggleDisplayTheme = () => {
+    setThemeMode((prev) => {
+      if (prev === 'auto') {
+        return effectiveTheme === 'night' ? 'day' : 'night';
+      }
+      if (prev === 'day') return 'night';
+      return 'auto';
+    });
+  };
 
   const handleChangeAge = (newAge: number) => {
     const clamped = Math.min(95, Math.max(12, newAge));
@@ -268,10 +356,68 @@ export default function App() {
     setTriedSources([]);
   };
 
-  const handleRestoreSampleData = () => {
-    setMoodLogs(INITIAL_MOOD_LOGS);
-    setJournalEntries(INITIAL_JOURNAL_ENTRIES);
-    setTriedSources([]);
+  const handleExportPersonalBackup = async () => {
+    const payload: SelfTriagePersonalBackup = {
+      schemaVersion: 1,
+      app: 'SelfTriage',
+      exportedAt: new Date().toISOString(),
+      profile: {
+        exactAge,
+        stageId,
+        gender,
+        ethnicBackground,
+        habits,
+        regionCode,
+        localArea,
+      },
+      moodLogs,
+      journalEntries,
+      savedBooks,
+      latestTriage,
+      triedSources,
+    };
+    return exportPersonalCloudBackup(payload);
+  };
+
+  const handleRestorePersonalBackup = (
+    backup: SelfTriagePersonalBackup,
+    mode: 'merge' | 'replace'
+  ) => {
+    if (mode === 'replace') {
+      setExactAge(backup.profile.exactAge);
+      setStageId(backup.profile.stageId);
+      setGender(backup.profile.gender);
+      setEthnicBackground(backup.profile.ethnicBackground);
+      setHabits(backup.profile.habits);
+      setRegionCode(backup.profile.regionCode);
+      setLocalArea(backup.profile.localArea);
+      setMoodLogs(backup.moodLogs);
+      setJournalEntries(backup.journalEntries);
+      setSavedBooks(backup.savedBooks);
+      setLatestTriage(backup.latestTriage);
+      setTriedSources(backup.triedSources);
+    } else {
+      setMoodLogs((prev) =>
+        mergeById(prev, backup.moodLogs).sort((a, b) =>
+          a.timestamp.localeCompare(b.timestamp)
+        )
+      );
+      setJournalEntries((prev) =>
+        mergeById(prev, backup.journalEntries).sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt)
+        )
+      );
+      setSavedBooks((prev) => mergeById(prev, backup.savedBooks));
+      setTriedSources((prev) =>
+        Array.from(new Set([...prev, ...backup.triedSources]))
+      );
+      if (backup.latestTriage && !latestTriage) {
+        setLatestTriage(backup.latestTriage);
+      }
+      if (!localArea && backup.profile.localArea) {
+        setLocalArea(backup.profile.localArea);
+      }
+    }
   };
 
   const savedBookTitles = useMemo(
@@ -280,7 +426,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F6F8F9] text-slate-900">
+    <div className="min-h-screen flex bg-[#F4F1EA] text-slate-900">
       <Sidebar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -300,6 +446,9 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar
           activeView={activeView}
+          themeMode={themeMode}
+          effectiveTheme={effectiveTheme}
+          onToggleTheme={handleToggleDisplayTheme}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onStartCheckIn={() => setActiveView('checkin')}
           onOpenQuickMood={() => setActiveView('overview')}
@@ -329,7 +478,7 @@ export default function App() {
               onToggleTriedSource={handleToggleTriedSource}
               onNavigate={setActiveView}
               onClearAllData={handleClearAllData}
-              onRestoreSampleData={handleRestoreSampleData}
+              onBackupToPersonalCloud={handleExportPersonalBackup}
             />
           )}
 
@@ -387,9 +536,16 @@ export default function App() {
               gender={gender}
               ethnicBackground={ethnicBackground}
               stressZone={stressZone}
+              regionCode={regionCode}
+              onChangeRegion={setRegionCode}
+              localArea={localArea}
+              onChangeLocalArea={setLocalArea}
               moodLogs={moodLogs}
               journalEntries={journalEntries}
               latestTriage={latestTriage}
+              onClearAllData={handleClearAllData}
+              onBackupToPersonalCloud={handleExportPersonalBackup}
+              onRestorePersonalBackup={handleRestorePersonalBackup}
             />
           )}
         </main>
