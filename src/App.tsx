@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AdaptiveCheckIn } from './components/AdaptiveCheckIn';
 import { DiversionBooksView } from './components/DiversionBooksView';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { OfflineBanner } from './components/OfflineBanner';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { ReflectionJournal } from './components/ReflectionJournal';
 import { Sidebar } from './components/Sidebar';
@@ -303,7 +305,9 @@ export default function App() {
           onOpenQuickMood={() => setActiveView('overview')}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8 max-w-6xl w-full mx-auto">
+        <OfflineBanner />
+
+        <main className="flex-1 px-4 pt-6 pb-24 sm:px-8 sm:pt-8 lg:pb-8 max-w-6xl w-full mx-auto">
           {activeView === 'overview' && (
             <OverviewDashboard
               exactAge={exactAge}
@@ -390,6 +394,11 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <MobileBottomNav
+        activeView={activeView}
+        onSelectView={setActiveView}
+      />
     </div>
   );
 }

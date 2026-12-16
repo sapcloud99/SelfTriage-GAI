@@ -11,6 +11,8 @@
     font-family: var(--font-sans);
     color: #0f172a;
     background-color: #f6f8f9;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
 
   h1, h2, h3, .font-display {
@@ -26,10 +28,27 @@
     outline: 2px solid #0f766e;
     outline-offset: 2px;
   }
+
+  /* Prevent iOS Safari from auto-zooming form fields under 16px on small viewports */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {
